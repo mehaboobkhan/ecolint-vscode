@@ -5,6 +5,12 @@
   "version": "0.0.1",
   "main": "./extension.js",
   "publisher": "ecolint-dev",
+  "author": "mehaboobkhan",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/mehaboobkhan/ecolint-vscode.git"
+  },
   "categories": [
     "AI",
     "Other"
