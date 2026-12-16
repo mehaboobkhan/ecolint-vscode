@@ -1,0 +1,8 @@
+.codegraph/
+.vscode/settings.json
+*.vsix
+node_modules/
+CLAUDE.md
+.codex/
+.github/copilot-instructions.md
+.cavemanrc

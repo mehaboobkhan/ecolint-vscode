@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+  <style>
+    * { box-sizing: border-box; }
+    :root { color-scheme: dark; }
+
+    body {
+      margin: 0;
+      padding: 10px;
+      background: var(--vscode-sideBar-background, #131313);
+      color: var(--vscode-foreground, #ccc);
+      font-family: var(--vscode-font-family, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif);
+      font-size: 13px;
+    }
+
+    .app { display: flex; flex-direction: column; gap: 12px; min-width: 220px; }
+
+    header.brand { display: flex; align-items: center; gap: 8px; padding: 2px 2px 0; }
+    .leaf { width: 22px; height: 22px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+            background: linear-gradient(135deg, rgba(74, 222, 128, .25), rgba(56, 189, 248, .12));
+            border: 1px solid var(--vscode-panel-border, #333); font-size: 12px; }
+    header.brand h2 { margin: 0; font-size: 15px; }
+    header.brand small { opacity: .6; font-weight: 400; }
+
+    .banner {
+      padding: 10px 12px; border-radius: 8px; font-size: 12px; line-height: 1.5;
+      border: 1px solid var(--vscode-panel-border, #333);
+      background: linear-gradient(135deg, rgba(74, 222, 128, .16), rgba(56, 189, 248, .04));
+      display: flex; align-items: center; gap: 10px; min-width: 0;
+    }
+    .banner-text { flex: 1; min-width: 0; }
+    .banner-shuffle {
+      flex: none; padding: 3px 8px; border-radius: 6px; font-size: 12px; line-height: 1;
+      cursor: pointer; color: inherit; background: transparent;
+      border: 1px solid var(--vscode-panel-border, #333);
+    }
+    .banner-shuffle:hover { background: rgba(74, 222, 128, .18); border-color: rgba(74, 222, 128, .5); }
+    .banner-shuffle:active { transform: scale(.9); }
+
+    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 8px; }
+    .kpi {
+      padding: 12px 10px; border-radius: 8px; display: flex; flex-direction: column; gap: 3px; min-width: 0;
+      border: 1px solid var(--vscode-panel-border, #333);
+      background: var(--vscode-editor-background, #1e1e1e);
+    }
+    .kpi-value { font-size: 20px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .kpi-value.tokens { color: #4ade80; }
+    .kpi-value.money  { color: #38bdf8; }
+    .kpi-value.tco2   { color: #fbbf24; }
+    .kpi-value.gco2   { color: #a78bfa; }
+    .kpi-label { font-size: 10px; text-transform: uppercase; letter-spacing: .05em; opacity: .7; }
+
+    .card {
+      padding: 12px; border-radius: 8px;
+      border: 1px solid var(--vscode-panel-border, #333);
+      background: var(--vscode-editor-background, #1e1e1e);
+    }
+    .card h3 { margin: 0 0 10px; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; opacity: .75; }
+
+    .bar-row { display: grid; grid-template-columns: 48px 1fr 82px; gap: 8px; align-items: center; margin-bottom: 8px; font-size: 11px; }
+    .bar-row .bar-value { text-align: right; opacity: .8; white-space: nowrap; }
+    .bar-track { height: 10px; border-radius: 5px; overflow: hidden; background: rgba(128, 128, 128, .16); }
+    .bar-fill { height: 100%; border-radius: 5px; }
+    .bar-before { background: var(--vscode-button-background, #444); width: 100%; }
+    .bar-after  { background: linear-gradient(90deg, #4ade80, #22c55e);
+                  box-shadow: 0 0 8px rgba(74, 222, 128, .35); width: 0%;
+                  transition: width .4s ease; }
+    .reduction { font-size: 11.5px; color: #4ade80; }
+    .reduction.muted { color: inherit; opacity: .6; }
+
+    .buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    button {
+      padding: 9px 10px; border: none; border-radius: 6px; cursor: pointer;
+      font-size: 12px; font-weight: 600; text-align: center;
+      background: var(--vscode-button-background, #0a6d0a);
+      color: var(--vscode-button-foreground, #fff);
+      transition: opacity .15s ease, transform .05s ease;
+    }
+    button:hover { opacity: .88; }
+    button:active { transform: scale(.97); }
+    button.wide { grid-column: 1 / -1; }
+    button.secondary { background: transparent; border: 1px solid var(--vscode-panel-border, #333);
+                       color: var(--vscode-foreground, #ccc); font-weight: 500; }
+    button.btn-green { background: linear-gradient(135deg, #22c55e, #15803d); color: #fff;
+                       text-shadow: 0 1px 1px rgba(0, 0, 0, .25); }
+    button.btn-teal  { background: linear-gradient(135deg, #06b6d4, #2563eb); color: #fff;
+                       text-shadow: 0 1px 1px rgba(0, 0, 0, .25); }
+
+    /* toolbar: grouped workflow clusters */
+    .toolbar { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 10px; }
+    .grp {
+      flex: 1 1 200px; min-width: 0;
+      padding: 8px; border-radius: 10px;
+      border: 1px solid var(--vscode-panel-border, #333);
+      background: var(--vscode-editor-background, #1e1e1e);
+    }
+    .grp-green { border-color: rgba(34, 197, 94, .38);
+                 background: linear-gradient(135deg, rgba(34, 197, 94, .10), rgba(34, 197, 94, .02)); }
+    .grp-teal  { border-color: rgba(56, 189, 248, .38);
+                 background: linear-gradient(135deg, rgba(56, 189, 248, .10), rgba(56, 189, 248, .02)); }
+    .grp-label { display: block; margin: 0 2px 7px; font-size: 9.5px; font-weight: 700;
+                 text-transform: uppercase; letter-spacing: .09em; opacity: .65; }
+    .grp-buttons { display: grid; grid-template-columns: repeat(auto-fit, minmax(112px, 1fr)); gap: 8px; }
+    .footer-actions { margin-top: 2px; }
+    .audit-result {
+      margin-top: 10px; padding: 10px 12px; border-radius: 8px; font-size: 12px; line-height: 1.5;
+      border: 1px solid var(--vscode-panel-border, #333);
+      background: linear-gradient(135deg, rgba(59, 130, 246, .10), rgba(74, 222, 128, .05));
+    }
+    .audit-result[hidden] { display: none; }
+    .audit-result .score { font-weight: 700; }
+
+    label.chk { display: flex; gap: 8px; align-items: flex-start; font-size: 12px; line-height: 1.45;
+                margin-bottom: 12px; cursor: pointer; user-select: none; }
+    label.chk:last-of-type { margin-bottom: 0; }
+    input[type="checkbox"] { margin-top: 2px; accent-color: #4ade80; }
+    .hint { font-size: 10.5px; opacity: .55; margin: 2px 0 0 24px; }
+
+    .connect-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .connect-row button { flex: 0 1 auto; padding: 7px 10px; font-size: 11.5px; }
+    .hook-badge {
+      display: inline-block; padding: 3px 9px; border-radius: 999px;
+      font-size: 10.5px; font-weight: 600; line-height: 1.4; white-space: nowrap;
+      color: #4ade80; background: rgba(74, 222, 128, .14);
+      border: 1px solid rgba(74, 222, 128, .55);
+    }
+    .hook-badge[hidden] { display: none; }
+    button.btn-danger-outline {
+      background: rgba(248, 113, 113, .10);
+      border: 1px solid rgba(248, 113, 113, .45);
+      color: #f87171; font-weight: 500;
+    }
+    button.btn-danger-outline:hover { background: rgba(248, 113, 113, .18); opacity: 1; }
+    p.hint.connect-hint { margin: 6px 0 0; }
+
+    ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+    li { font-size: 11.5px; line-height: 1.5; padding: 2px 8px;
+         border-left: 2px solid var(--vscode-panel-border, #333); opacity: .85; }
+    li.empty { opacity: .5; font-style: italic; border-left-color: transparent; padding-left: 2px; }
+
+    @media (max-width: 260px) {
+      .buttons { grid-template-columns: 1fr; }
+      .grp { flex-basis: 100%; }
+      .grp-buttons { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="brand">
+      <span class="leaf">🌿</span>
+      <h2>EcoLint <small>· llm carbon counter</small></h2>
+    </header>
+
+    <div class="banner">
+      <span class="banner-text" id="bannerText">🌿 <strong>EcoLint is ready.</strong> Clean a log, scan a file, and watch the impact grow.</span>
+      <button class="banner-shuffle" id="bannerShuffle" title="Shuffle another CO₂ equivalence">🎲</button>
+    </div>
+
+    <section class="kpis">
+      <div class="kpi">
+        <span class="kpi-value tokens" id="kpiTokens">0</span>
+        <span class="kpi-label">Tokens Saved</span>
+      </div>
+      <div class="kpi">
+        <span class="kpi-value money" id="kpiMoney">$0.0000</span>
+        <span class="kpi-label">Money Saved ($)</span>
+      </div>
+      <div class="kpi">
+        <span class="kpi-value tco2" id="kpiTokenCo2">0.00 g</span>
+        <span class="kpi-label">Token CO2 Saved (g)</span>
+      </div>
+      <div class="kpi">
+        <span class="kpi-value gco2" id="kpiGreenCo2">0.00 g</span>
+        <span class="kpi-label">Green Code CO2 Saved (g)</span>
+      </div>
+    </section>
+
+    <section class="card">
+      <h3>Compression · Before vs After</h3>
+      <div class="bar-row">
+        <span>Before</span>
+        <div class="bar-track"><div class="bar-fill bar-before"></div></div>
+        <span class="bar-value" id="valBefore">—</span>
+      </div>
+      <div class="bar-row">
+        <span>After</span>
+        <div class="bar-track"><div class="bar-fill bar-after" id="barAfter"></div></div>
+        <span class="bar-value" id="valAfter">—</span>
+      </div>
+      <p class="reduction muted" id="reductionText">No cleanup yet — copy a log or test run, then hit Clean.</p>
+    </section>
+
+    <section class="card">
+      <h3>Actions</h3>
+      <div class="toolbar">
+        <div class="grp grp-green">
+          <span class="grp-label">Green Code</span>
+          <div class="grp-buttons">
+            <button class="secondary" id="btnScan">🔍 Scan Green Code</button>
+            <button class="secondary" id="btnGreenPreview">👁️ Preview Green Code</button>
+            <button class="btn-green" id="btnAutoFix">⚡ Auto-Fix Green Code</button>
+            <button class="secondary" id="btnAudit">📁 Audit Workspace</button>
+          </div>
+        </div>
+        <div class="grp grp-teal">
+          <span class="grp-label">Clipboard</span>
+          <div class="grp-buttons">
+            <button class="btn-teal" id="btnClean">🧹 Clean Clipboard</button>
+            <button class="secondary" id="btnPreview">⇄ Preview Clipboard Diff</button>
+          </div>
+        </div>
+      </div>
+      <div class="audit-result" id="auditResult" hidden></div>
+      <div class="buttons footer-actions">
+        <button id="btnReport">📊 Generate Eco Report</button>
+        <button class="secondary" id="btnReset">♻ Reset Stats</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h3>Settings</h3>
+      <label class="chk">
+        <input type="checkbox" id="chkGreen" checked>
+        <span>🌿 Append Green Code Constraint</span>
+      </label>
+      <label class="chk">
+        <input type="checkbox" id="chkAuto">
+        <span>🤖 Auto-Clean Clipboard</span>
+        <span class="hint">Checks the clipboard every 2.5&nbsp;s and compresses noisy logs/diffs
+          (300+ chars). Already-cleaned text is skipped, so it never loops.</span>
+      </label>
+      <div class="connect-row">
+        <button class="secondary" id="btnClaudeConnect">🔗 Connect to Claude Code</button>
+        <span class="hook-badge" id="claudeHookBadge" hidden>✅ Claude Code Hook Active</span>
+      </div>
+      <p class="hint connect-hint">Installs ~/.ecolint/claude-hook.js and registers a PostToolUse hook in
+        .claude/settings.json — noisy Claude Code tool output gets auto-compressed with the
+        savings synced to EcoLint in real time.</p>
+    </section>
+
+    <section class="card">
+      <h3>Recent Activity</h3>
+      <ul id="activityLog"><li class="empty">Nothing yet — your eco activity will show up here.</li></ul>
+    </section>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+      var vscode = acquireVsCodeApi();
+      function $(id) { return document.getElementById(id); }
+      function formatNumber(n) { return Math.round(n).toLocaleString('en-US'); }
+      function formatMoney(n) { return n >= 0.01 ? '$' + n.toFixed(2) : '$' + n.toFixed(4); }
+
+      function renderCompression(before, after) {
+        var valBefore = $('valBefore');
+        var valAfter = $('valAfter');
+        var barAfter = $('barAfter');
+        var reduction = $('reductionText');
+        if (before > 0) {
+          var share = Math.max(0, Math.min(1, after / before));
+          valBefore.textContent = formatNumber(before) + ' chars';
+          valAfter.textContent = formatNumber(after) + ' chars';
+          barAfter.style.width = (share * 100).toFixed(1) + '%';
+          var removed = Math.max(0, before - after);
+          var reduced = Math.max(0, 1 - share) * 100;
+          reduction.textContent = '▼ ' + reduced.toFixed(1) + '% smaller (' +
+            formatNumber(removed) + ' characters removed)';
+          reduction.classList.remove('muted');
+        } else {
+          valBefore.textContent = '—';
+          valAfter.textContent = '—';
+          barAfter.style.width = '4%';
+          reduction.textContent = 'No cleanup yet — copy a log or test run, then hit Clean.';
+          reduction.classList.add('muted');
+        }
+      }
+
+      /* The 14 witty CO₂ equivalences for the banner. A fresh one is picked on
+         every stats update; the 🎲 button on the banner re-rolls it manually. */
+      var EQUIVALENCES = [
+        { emoji: '📱', per: 8,     unit: 'smartphone charges avoided', note: 'one full charge emits ~8 g of CO₂.' },
+        { emoji: '☕', per: 15,    unit: 'cups of chai/coffee boiled', note: 'your clean prompts are practically saving café energy.' },
+        { emoji: '💡', per: 0.4,   unit: 'minutes of a 10W LED bulb kept off', note: 'keeping the grid a little cooler.' },
+        { emoji: '🚗', per: 0.12,  unit: 'meters of petrol car driving avoided', note: 'zero traffic, zero exhaust.' },
+        { emoji: '🎬', per: 0.6,   unit: 'minutes of HD video streaming skipped', note: 'saving data-center GPU sweat.' },
+        { emoji: '🧊', per: 0.05,  unit: 'ice cubes worth of server rack cooling saved', note: 'data center AC fans thank you.' },
+        { emoji: '⌨️', per: 0.002, unit: 'mechanical keyboard keystrokes of energy saved', note: 'clickity-clack without the carbon.' },
+        { emoji: '🌳', per: 0.06,  unit: 'hours of a mature tree\u2019s CO₂ absorption', note: 'you\u2019re basically a forest in VS Code.' },
+        { emoji: '🚲', per: 0.02,  unit: 'meters of e-bike riding powered by pure prompt hygiene.' },
+        { emoji: '🍕', per: 5,     unit: 'seconds of running a commercial pizza oven', note: 'hot code, cool servers.' },
+        { emoji: '🛰️', per: 0.25,  unit: 'GPS satellite pings worth of cloud compute spared.' },
+        { emoji: '🎧', per: 0.1,   unit: 'hours of wireless headphones playback saved from the void.' },
+        { emoji: '🐧', per: 2,     unit: 'tiny high-fives from a happy penguin on a slightly cooler iceberg.' },
+        { emoji: '⚡', per: 0.3,   unit: 'minutes of keeping a gaming laptop fan from sounding like a jet engine.' }
+      ];
+      var bannerIndex = -1; // equivalence currently on display (-1 = none yet)
+      var lastState = null;  // latest stats payload (the 🎲 button needs it)
+
+      /** Clean display number: 1 decimal place under 10, whole integers above. */
+      function bannerNumber(n) {
+        return n >= 10 ? String(Math.round(n)) : n.toFixed(1);
+      }
+
+      /** Pick a random equivalence — but never the one currently displayed. */
+      function pickNextEquivalent() {
+        if (bannerIndex < 0 || bannerIndex >= EQUIVALENCES.length) {
+          bannerIndex = Math.floor(Math.random() * EQUIVALENCES.length);
+        } else if (EQUIVALENCES.length > 1) {
+          var pick = Math.floor(Math.random() * (EQUIVALENCES.length - 1));
+          bannerIndex = pick >= bannerIndex ? pick + 1 : pick;
+        }
+      }
+
+      function showEquivalent(totalCo2) {
+        var banner = $('bannerText');
+        if (!totalCo2) {
+          banner.innerHTML = '🌱 <strong>Nothing banked yet.</strong> Clean a log or scan a file — ' +
+            'every avoided token is energy you never spent. Do it once and this meter turns the mesh cooler!';
+          bannerIndex = -1;
+          return;
+        }
+        if (bannerIndex < 0 || bannerIndex >= EQUIVALENCES.length) {
+          pickNextEquivalent();
+        }
+        var eq = EQUIVALENCES[bannerIndex];
+        var html = eq.emoji + ' <strong>≈ ' + bannerNumber(totalCo2 / eq.per) + ' ' + eq.unit + '</strong>';
+        if (eq.note) {
+          html += ' — ' + eq.note;
+        }
+        banner.innerHTML = html;
+      }
+
+      /** Every stats update re-rolls to a fresh random equivalence. */
+      function renderBanner(totalCo2) {
+        pickNextEquivalent();
+        showEquivalent(totalCo2);
+      }
+
+      function renderLog(log) {
+        var ul = $('activityLog');
+        ul.innerHTML = '';
+        var icons = { clean: '💧', auto: '🤖', scan: '🔍', report: '📄', setting: '⚙️', audit: '📁' };
+        var entries = log.slice(0, 12);
+        entries.forEach(function (entry) {
+          var li = document.createElement('li');
+          var icon = icons[entry.type] || '•';
+          var time = new Date(Number(entry.time) || Date.now()).toLocaleTimeString('en-US');
+          li.textContent = icon + ' ' + time + ' — ' + (entry.message || '');
+          ul.appendChild(li);
+        });
+        if (!entries.length) {
+          var li = document.createElement('li');
+          li.className = 'empty';
+          li.textContent = 'Nothing yet — your eco activity will show up here.';
+          ul.appendChild(li);
+        }
+      }
+
+      function renderAudit(r) {
+        var el = $('auditResult');
+        var label = r.filesScanned + ' file(s) scanned · ' + r.totalFixes +
+          ' anti-pattern(s) in ' + r.filesWithIssues + ' file(s) · ' +
+          '<span class="score">Green Health Score: ' + r.score + '/100</span>';
+        if (r.dirtiestFile) {
+          label += ' — worst offender: ' + r.dirtiestFile.name + ' (' + r.dirtiestFile.fixes + ')';
+        }
+        if (r.truncated) {
+          label += ' · (truncated at the first 2,000 files for speed)';
+        }
+        el.innerHTML = '📁 Workspace audit — ' + label;
+        el.hidden = false;
+        var score = Number(r.score) || 0;
+        el.style.borderColor = score >= 80 ? 'rgba(74, 222, 128, .6)' :
+                               score >= 50 ? 'rgba(234, 179, 8, .6)' : 'rgba(248, 113, 113, .7)';
+      }
+
+      /** The Claude Code control is a live toggle driven by claudeConnected:
+       *  connected → red/outline "Disconnect", disconnected → green connect. */
+      function renderClaudeConnectButton(connected) {
+        $('claudeHookBadge').hidden = !connected;
+        var btn = $('btnClaudeConnect');
+        btn.textContent = connected ? '🔌 Disconnect Claude Code' : '🔗 Connect to Claude Code';
+        btn.className = connected ? 'btn-danger-outline' : 'secondary';
+        btn.title = connected
+          ? 'Remove the EcoLint hook entry from .claude/settings.json'
+          : 'Install the EcoLint PostToolUse hook for Claude Code';
+      }
+
+      function render(s) {
+        if (!s) { return; }
+        $('kpiTokens').textContent = formatNumber(s.tokensSaved || 0);
+        $('kpiMoney').textContent = formatMoney(s.moneySaved || 0);
+        $('kpiTokenCo2').textContent = (s.tokenCo2Saved || 0).toFixed(2) + ' g';
+        $('kpiGreenCo2').textContent = (s.greenCo2Saved || 0).toFixed(2) + ' g';
+        renderCompression(Number(s.lastBeforeChars) || 0, Number(s.lastAfterChars) || 0);
+        lastState = s;
+        renderBanner((Number(s.tokenCo2Saved) || 0) + (Number(s.greenCo2Saved) || 0));
+        $('chkGreen').checked = !!s.greenPromptEnabled;
+        $('chkAuto').checked = !!s.autoCleanEnabled;
+        renderClaudeConnectButton(!!s.claudeConnected);
+        renderLog(Array.isArray(s.historyLog) ? s.historyLog : []);
+      }
+
+      window.addEventListener('message', function (event) {
+        var message = event.data;
+        if (message && message.type === 'state' && message.payload) {
+          render(message.payload);
+        }
+        if (message && message.type === 'auditResult' && message.payload) {
+          renderAudit(message.payload);
+        }
+      });
+
+      $('btnClean').addEventListener('click', function () { vscode.postMessage({ type: 'cleanClipboard' }); });
+      $('btnScan').addEventListener('click', function () { vscode.postMessage({ type: 'scanGreenCode' }); });
+      $('btnAutoFix').addEventListener('click', function () { vscode.postMessage({ command: 'autoFixGreenCode' }); });
+      $('btnAudit').addEventListener('click', function () { vscode.postMessage({ type: 'auditWorkspace' }); });
+      $('btnGreenPreview').addEventListener('click', function () { vscode.postMessage({ command: 'previewGreenDiff' }); });
+      $('btnPreview').addEventListener('click', function () { vscode.postMessage({ command: 'previewDiff' }); });
+      $('btnReport').addEventListener('click', function () { vscode.postMessage({ type: 'exportReport' }); });
+      $('btnReset').addEventListener('click', function () { vscode.postMessage({ type: 'resetStats' }); });
+      $('btnClaudeConnect').addEventListener('click', function () {
+        var connected = !!(lastState && lastState.claudeConnected);
+        vscode.postMessage({ command: connected ? 'disconnectClaudeCode' : 'connectClaudeCode' });
+      });
+      $('bannerShuffle').addEventListener('click', function () {
+        var s = lastState || {};
+        var totalCo2 = (Number(s.tokenCo2Saved) || 0) + (Number(s.greenCo2Saved) || 0);
+        pickNextEquivalent();
+        showEquivalent(totalCo2);
+      });
+      $('chkGreen').addEventListener('change', function (e) {
+        vscode.postMessage({ type: 'toggleSetting', key: 'greenPromptEnabled', value: e.target.checked });
+      });
+      $('chkAuto').addEventListener('change', function (e) {
+        vscode.postMessage({ type: 'toggleSetting', key: 'autoCleanEnabled', value: e.target.checked });
+      });
+
+      vscode.postMessage({ type: 'requestState' });
+    })();
+  </script>
+</body>
+</html>

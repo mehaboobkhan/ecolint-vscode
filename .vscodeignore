@@ -1,0 +1,9 @@
+.vscode/**
+.codegraph/**
+.codex/**
+.github/**
+.cavemanrc
+CLAUDE.md
+.gitignore
+.vscodeignore
+*.vsix

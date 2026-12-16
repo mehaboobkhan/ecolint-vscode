@@ -1,0 +1,72 @@
+{
+  "name": "ecolint",
+  "displayName": "EcoLint",
+  "description": "Reduce Claude token usage and encourage greener code with a visual dashboard.",
+  "version": "0.0.1",
+  "main": "./extension.js",
+  "publisher": "ecolint-dev",
+  "categories": [
+    "AI",
+    "Other"
+  ],
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "ecolint-sidebar",
+          "title": "EcoLint",
+          "icon": "media/leaf.svg"
+        }
+      ]
+    },
+    "views": {
+      "ecolint-sidebar": [
+        {
+          "id": "ecolint.dashboardView",
+          "name": "EcoLint Dashboard",
+          "type": "webview"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "ecolint.cleanClipboard",
+        "title": "EcoLint: Clean Clipboard & Copy for Claude"
+      },
+      {
+        "command": "ecolint.scanGreenCode",
+        "title": "EcoLint: Scan Active File for Green Code"
+      },
+      {
+        "command": "ecolint.openDashboard",
+        "title": "EcoLint: Open Dashboard"
+      },
+      {
+        "command": "ecolint.exportReport",
+        "title": "EcoLint: Export Eco Impact Report"
+      },
+      {
+        "command": "ecolint.previewDiff",
+        "title": "EcoLint: Preview Before vs After Diff"
+      },
+      {
+        "command": "ecolint.autoFixGreenCode",
+        "title": "EcoLint: Auto-Fix Green Code"
+      },
+      {
+        "command": "ecolint.previewGreenDiff",
+        "title": "EcoLint: Preview Green Fix Diff"
+      },
+      {
+        "command": "ecolint.auditWorkspace",
+        "title": "EcoLint: Audit Workspace Green Score"
+      }
+    ]
+  }
+}
